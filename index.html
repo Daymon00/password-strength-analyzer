@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Password strength analyzer</title>
+<meta name="description" content="A learning tool that shows how your password would actually be cracked. Runs entirely in your browser.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#0b0d10;--up:#12151a;--line:#262b33;--ink:#eef1f5;--dim:#9aa4b2;--blue:#5b9dff;--red:#ff6b62;--mono:"Geist Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:15px/1.5 Geist,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+.w{max-width:1320px;margin:auto;padding:0 max(16px,2.5vw)}
+.back{display:inline-block;padding:12px 0 0;color:var(--dim);font-size:14px;text-underline-offset:4px}.back:hover{color:var(--ink)}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;align-items:center;padding-block:14px}
+h1{font-size:17px;font-weight:600;margin:0}h2{font-size:16px;font-weight:600;margin:0 0 4px}
+p{margin:0;max-width:68ch}.dim,small{color:var(--dim)}small{font-size:13px}
+.m,td,th,input{font-family:var(--mono);font-variant-numeric:tabular-nums}
+button{font:500 14px Geist,system-ui,sans-serif;color:var(--ink);background:var(--up);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:#4a5361}:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.lede{font-size:18px;margin:2px 0 14px}
+.field{display:flex;gap:8px}
+.field input{flex:1;height:60px;font-size:24px;font-weight:500;padding:0 18px;color:var(--ink);background:var(--up);border:1px solid #3a424e;border-radius:6px}
+.field button{min-height:60px}input.mask{-webkit-text-security:disc}
+.try{display:flex;flex-wrap:wrap;gap:0 20px;align-items:center;padding:6px 0 14px}
+.try button{border:0;background:none;padding:0;min-height:36px;font:13px var(--mono);color:var(--dim)}.try button:hover{color:var(--ink)}
+.g{display:grid;border-top:1px solid var(--line)}.g>section{padding:22px 0}
+.a{grid-template-columns:minmax(0,4fr) minmax(0,8fr)}.b{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}.c{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g>section+section{border-left:1px solid var(--line);padding-left:26px}.g>section:not(:last-child){padding-right:26px}
+#time{font-size:clamp(34px,3.7vw,52px);font-weight:600;line-height:1.05;letter-spacing:-.03em;margin:4px 0 18px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);margin:0}dt,dd{margin:0;padding:7px 0;border-top:1px solid var(--line)}dt{color:var(--dim)}dd{text-align:right;font-family:var(--mono)}
+.bad{color:var(--red)}
+/* info tips */
+.i{position:relative;z-index:1;display:inline-grid;place-items:center;width:18px;height:18px;min-height:0;padding:0;margin-left:7px;border:1px solid #5b6675;border-radius:50%;background:var(--bg);color:var(--dim);font:600 12px/1 Geist,system-ui,sans-serif;vertical-align:1px;cursor:help}
+.i::before{content:"";position:absolute;inset:-9px}.i:hover,.i[aria-expanded=true]{color:var(--bg);background:var(--ink);border-color:var(--ink)}
+#pop{position:fixed;z-index:9;width:max-content;max-width:min(330px,calc(100vw - 24px));background:#eef1f5;color:#14181e;border-radius:6px;padding:12px 14px;font-size:14px;line-height:1.45;box-shadow:0 8px 28px #000a;visibility:hidden}#pop.on{visibility:visible}#pop b{display:block;margin-bottom:2px}
+/* entropy per character */
+.plot{position:relative;margin-top:16px;padding-left:30px}
+.grid{position:absolute;left:0;right:0;top:0;height:220px}.grid i{position:absolute;left:30px;right:0;border-top:1px solid var(--line)}
+.grid i::before{content:attr(data-v);position:absolute;left:-30px;top:-10px;font:13px/20px var(--mono);color:var(--dim)}
+.grid .ref{border-top:1px dashed #7d8796}.grid .ref::after{content:"Fully random character, 6.6 bits";position:absolute;right:0;bottom:3px;font:13px/18px Geist,sans-serif;color:var(--dim)}
+.cols{position:relative;display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#3a424e transparent}
+.seg{flex:var(--n) 0 auto;width:calc(var(--n)*18px);max-width:calc(var(--n)*64px);container-type:inline-size}
+.bs{display:flex;gap:2px;height:220px;align-items:end}.bs i{flex:1;height:max(3px,var(--h));background:var(--blue);border-radius:4px 4px 0 0;transition:height .25s}
+.cs{display:flex;gap:2px;font:500 17px/34px var(--mono);text-align:center}.cs span{flex:1}
+.lb{border-top:2px solid #4a5361;padding-top:5px;height:46px;font-size:13px;line-height:18px;overflow:hidden;white-space:nowrap}.lb span{display:none}.lb .m{color:var(--dim)}
+@container(min-width:62px){.lb span{display:block}}
+.seg:hover .bs i,.seg:focus .bs i{background:#9cc4ff}.seg:hover .lb{border-color:var(--blue)}
+#tip{min-height:42px;margin-top:6px;color:var(--dim);font-size:14px}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th{font:500 13px Geist,sans-serif;color:var(--dim);text-align:left;padding:6px 14px 6px 0}
+td{border-top:1px solid var(--line);padding:10px 14px 10px 0;vertical-align:top;overflow-wrap:anywhere}td.t{font-family:Geist,sans-serif}td small{display:block}
+th:last-child,td:last-child{text-align:right;padding-right:0;white-space:nowrap}tfoot td{color:var(--dim)}tfoot tr:last-child td{color:var(--ink);font-weight:600}
+/* attack models */
+.at{position:relative;margin-top:12px}.at .row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;border-top:1px solid var(--line);padding:12px 0;line-height:1.35}
+.at .sel{min-height:0;border:0;padding:0;background:none;font-weight:600;font-size:15px}.at .sel::after{content:"";position:absolute;inset:0}.at .row>.m{font-size:14px}.at small{grid-column:1/-1}.at .row:hover{background:var(--up)}
+.at [aria-pressed=true]::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--blue);margin-right:8px;vertical-align:1px}b{font-weight:600}
+.tr{grid-column:1/-1;position:relative;height:18px;margin:6px 0 2px;background:linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}
+.tr i{position:absolute;left:0;top:5px;height:8px;width:var(--w);background:#3f6fb8;border-radius:0 4px 4px 0}.tr u{position:absolute;left:var(--p);top:0;height:18px;width:2px;margin-left:-1px;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--dim);margin-top:8px}.key i{display:inline-block;width:18px;height:8px;background:#3f6fb8;border-radius:0 4px 4px 0;margin-right:7px}.key u{display:inline-block;width:2px;height:14px;background:var(--ink);margin-right:7px;vertical-align:-2px}
+.ax{display:flex;justify-content:space-between;font:13px var(--mono);color:var(--dim);border-top:1px solid var(--line);padding-top:6px}.ax sup{font-size:10px;line-height:0}
+ul{list-style:none;margin:12px 0 0;padding:0}#alts li,#rules li{display:flex;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding:9px 0;font-size:14px}
+#alts .m:first-child{overflow-wrap:anywhere}#alts s{text-decoration:none;color:#667080;padding:0 5px}#alts .m:last-child{white-space:nowrap;flex:none;color:var(--dim)}
+.big{font-size:16px;margin:4px 0 14px}
+.story p{font-size:18px;line-height:1.55;margin-top:14px;max-width:60ch}.story p .m{font-size:.92em}.story h2{font-size:26px;letter-spacing:-.02em;line-height:1.15}#then{margin-top:22px}figure{margin:6px 0 0}img{display:block;max-width:100%;height:auto;border-radius:6px}figcaption{color:var(--dim);font-size:14px;margin-top:10px}
+.foot p{color:var(--dim);font-size:14px}
+@media(max-width:900px){.a,.b,.c{grid-template-columns:minmax(0,1fr)}.g>section+section{border-left:0;border-top:1px solid var(--line);padding-left:0}.g>section:not(:last-child){padding-right:0}}
+@media(max-width:560px){.field{flex-wrap:wrap}.field input{flex:1 0 100%;font-size:19px}.field button{flex:1;min-height:44px}
+table,tbody,tfoot{display:block}thead{display:none}tr{display:grid;grid-template-columns:minmax(0,1fr) auto;border-top:1px solid var(--line);padding:8px 0}td{border:0;padding:2px 0}td:last-child{grid-area:1/2}td:nth-child(n+2):nth-child(-n+3){grid-column:1/-1}}
+@media(max-width:560px){#then,#then tbody,#then thead{display:block}#then thead{display:block}#then tr{display:grid;grid-template-columns:minmax(0,1fr) 84px 92px;gap:0 10px;align-items:center}#then td,#then th{grid-area:auto;grid-column:auto;padding:4px 0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><div class="w">
+<a class="back" href="https://www.daymon-wu.com/">← Back to portfolio</a>
+<header class="bar"><h1>Password strength analyzer</h1><small class="m" id="stat">Loading word lists</small></header>
+<main>
+<p class="lede">Your password may not be as strong as you think. Type one to see how it would be cracked.</p>
+<div class="field"><input id="pw" type="text" aria-label="Password to analyze" placeholder="Enter a password" maxlength="72" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" value="Password1234!"><button id="hide" aria-pressed="false">Hide</button><button id="clear">Clear</button></div>
+<div class="try" id="try"><small>Samples</small></div>
+<div class="g a">
+<section><div class="dim" id="lead">Estimated time to crack</div><div id="time">&nbsp;</div><dl id="sum"></dl><h2 style="margin-top:26px">Recommended change<button class="i" data-k="words">i</button></h2><p class="big" id="fix"></p><button id="copy">Copy report as JSON</button> <small id="copied" role="status">The password is left out.</small></section>
+<section><h2>Entropy per character<button class="i" data-k="perchar">i</button></h2>
+<div class="plot"><div class="grid" id="grid" aria-hidden="true"></div><div class="cols" id="cols"></div></div><div id="tip"></div></section>
+</div>
+<div class="g b">
+<section><h2>Cost breakdown<button class="i" data-k="cost">i</button></h2>
+<table><thead><tr><th>Segment</th><th>Matched as</th><th>How the bits add up<button class="i" data-k="sum">i</button></th><th>Bits<button class="i" data-k="bits">i</button></th></tr></thead><tbody id="rows"></tbody><tfoot id="total"></tfoot></table></section>
+<section><h2>Attack models<button class="i" data-k="attack">i</button></h2><p class="dim">Select one to use it for the headline.</p>
+<div class="key"><span><i></i>Guesses made in one year</span><span><u></u>Guesses needed for this password</span></div>
+<div class="at" id="at"></div><div class="ax" aria-hidden="true"><span>1</span><span>10<sup>6</sup></span><span>10<sup>12</sup></span><span>10<sup>18</sup></span><span>10<sup>24</sup></span></div></section>
+</div>
+<div class="g c">
+<section><h2>Rejected parses<button class="i" data-k="parses">i</button></h2><ul id="alts"></ul></section>
+<section><h2>Compared with complexity rules<button class="i" data-k="rules">i</button></h2><ul id="rules"></ul><p class="big" id="gap"></p></section>
+</div>
+<div class="g b story"><section><h2>Why I made this</h2>
+<p>I feel like the passwords we make are not as strong as we think they are. This is a learning tool to show how important a good password is.</p>
+<p>Even my own app got it wrong. My first version was a Python desktop app. It scored a password on its length and the kinds of characters in it, and it called <span class="m">Password1234!</span> “Very Strong”. A cracker would need about 2,000 guesses.</p>
+<p>It was wrong in the other direction too. Four plain words, <span class="m">correct horse battery staple</span>, only rated “Moderate”, even though they are far harder to guess.</p>
+<p>So I dropped the points system and rebuilt it around a different question: how would someone actually break this password?</p>
+<table id="then"><thead><tr><th>Password</th><th>First version</th><th>This version</th></tr></thead><tbody></tbody></table></section>
+<section><figure><img src="original-app.png" width="620" height="424" alt="The original Python desktop app, rating Password1234! as Very Strong"><figcaption>The original app, rating <span class="m">Password1234!</span></figcaption></figure></section></div></main>
+<footer class="g b foot"><section><h2>Method</h2><p>Every substring is tested against ranked word lists, dates, sequences, keyboard paths and repeats. Dynamic programming then finds the lowest-cost way to build the whole password. Attack speeds are round assumptions, so read times as orders of magnitude.</p></section>
+<section><h2>Privacy and limits</h2><p>Analysis runs in this page. The password isn't sent, saved or logged. Breach databases aren't checked, and the word lists are mostly English, so passwords in other languages can score too high.</p></section></footer>
+<div id="pop" role="tooltip"></div>
+<div id="live" aria-live="polite" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></div>
+</div>
+<script src="words.js"></script><script src="engine.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const NAME = {common:'Leaked password', word:'Dictionary word', name:'Name', ending:'Common ending', year:'Year', date:'Date', number:'Digits', sequence:'Sequence', keyboard:'Keyboard path', repeat:'Repeat', separator:'Separator', random:'No pattern'};
+const LIST = {passwords:'leaked passwords', words:'common words', wiki:'Wikipedia words', names:'first names', surnames:'surnames', diceware:'Diceware words'};
+const RATES = [
+  ['Offline, fast hash', 'Stolen MD5 or SHA-1 hashes, 10 billion guesses a second', 1e10],
+  ['Offline, slow hash', 'Stolen bcrypt or Argon2 hashes, 10,000 a second', 1e4],
+  ['Online, no rate limit', 'Login endpoint, 10 a second', 10],
+  ['Online, rate limited', 'Login endpoint, 100 an hour', 100 / 3600]];
+const LEVEL = ['Very weak', 'Weak', 'Fair', 'Strong', 'Very strong'];
+const TRY = ['Password1234!', '$0ccer#Mike87', 'qwerty2024', 'plum-otter-violin-kettle', 'vK7#pQ2!xR9m'];
+const RULES = ['12 or more characters', 'Lowercase letter', 'Uppercase letter', 'Digit', 'Symbol'];
+const MAX = 8, YEAR = 31557600;
+const TIPS = {
+  entropy: ['Effective entropy', 'How hard the password is to guess, measured in bits. Each extra bit doubles the guesses needed: 10 bits is about 1,000 guesses, 20 is about a million, 60 is about a billion billion.'],
+  bits: ['Bits', 'One bit is one doubling of the work. A part worth 3 bits takes about 8 guesses. A part worth 10 bits takes about 1,000.'],
+  guesses: ['Guesses needed', 'Roughly how many tries a cracker needs if they start with the most likely passwords first.'],
+  rating: ['Rating', 'Based only on effective entropy. Under 20 bits is very weak, under 33 weak, under 47 fair, under 57 strong, and 57 or more very strong.'],
+  perchar: ['Entropy per character', 'How much guesswork each character really adds. Letters in a known word are guessed together, so each adds little. The dashed line is a character picked completely at random.'],
+  cost: ['Cost breakdown', 'The password split into the parts a cracker would guess, with the price of each one. Their total is the effective entropy.'],
+  sum: ['How the bits add up', 'List position: common entries are tried first, so they cost less. Capitals and symbol swaps add a little on top.'],
+  structure: ['Structure', 'A cracker does not know how many parts there are or what order they come in. This is the extra work of trying combinations.'],
+  attack: ['Attack models', 'The same password lasts a different time depending on how fast someone can guess. If the blue bar passes the white marker, that attacker gets in within a year. Each step on the scale is a million times more guesses.'],
+  a0: ['Offline, fast hash', 'Sites should store a scrambled version of your password, called a hash. If those are stolen, a cracker can guess on their own machine. MD5 and SHA-1 are old hashes built for speed, so billions of guesses a second are possible.'],
+  a1: ['Offline, slow hash', 'Also a stolen database, but scrambled with bcrypt or Argon2. These are deliberately slow to compute, which cuts a cracker to thousands of guesses a second.'],
+  a2: ['Online, no rate limit', 'Someone guessing on a real login page that never blocks them. The site and the network set the speed.'],
+  a3: ['Online, rate limited', 'A login page that slows down or locks out repeated wrong guesses. Most well-run sites work this way.'],
+  parses: ['Rejected parses', 'Other ways the password could be split into parts. A cracker takes the cheapest route, so these more expensive ones lost.'],
+  rules: ['Complexity rules', 'The checklist many sign-up forms use. It counts length and character types, so it cannot tell a common password from a random one.'],
+  words: ['Why random words', 'A word picked at random from a list of 7,776 adds about 13 bits and is easy to remember. A word you choose yourself is easier to guess.'],
+  common: ['Leaked password', 'Appears on a list of passwords exposed in past breaches. Crackers try these first.'],
+  word: ['Dictionary word', 'Found in a list of ordinary words. Crackers run through whole dictionaries in moments.'],
+  name: ['Name', 'Found in a list of first names or surnames.'],
+  ending: ['Common ending', 'People often add 1 or ! at the end to satisfy a rule, so crackers add them too.'],
+  year: ['Year', 'There are only a few dozen likely years to try.'],
+  date: ['Date', 'A century of dates is under 40,000 options, and birthdays are a favorite.'],
+  number: ['Digits', 'Each digit has only ten options, about 3.3 bits.'],
+  sequence: ['Sequence', 'Letters or numbers in order, such as abcd or 4321.'],
+  keyboard: ['Keyboard path', 'Keys that sit next to each other, such as asdf.'],
+  repeat: ['Repeat', 'The same block again. A cracker only has to guess it once, plus how many times it repeats.'],
+  separator: ['Separator', 'A single character between two parts, such as a dash. Reusing the same one adds nothing new.'],
+  random: ['No pattern', 'Matched nothing, so every possible character has to be tried. This is the strongest kind of part.']};
+const info = k => `<button class="i" data-k="${k}" aria-label="About ${TIPS[k][0].toLowerCase()}">i</button>`;
+let rate = 0, hidden = false, res, live;
+
+const plural = (n, w) => n.toLocaleString('en') + ' ' + w + (n === 1 ? '' : 's');
+function time(bits, r) {
+  const s = 2 ** bits / r;
+  if (s < 1) return 'Under a second';
+  for (const [w, len, max] of [['second', 1, 60], ['minute', 60, 60], ['hour', 3600, 24], ['day', 86400, 60], ['month', 2629800, 24], ['year', YEAR, 1000]])
+    if (Math.round(s / len) < max) { const v = Math.max(1, Math.round(s / len)); return plural(v > 99 ? +v.toPrecision(1) : v, w); }
+  const y = s / YEAR;
+  for (const [w, len] of [['thousand', 1e3], ['million', 1e6], ['billion', 1e9]]) if (y / len < 999.5) return Math.max(1, Math.round(y / len)) + ' ' + w + ' years';
+  return 'Trillions of years';
+}
+const sci = bits => { const g = 2 ** bits; if (g < 1e6) return Math.round(g).toLocaleString('en'); const [a, b] = g.toExponential(1).split('e+'); return `${a} × 10<sup>${b}</sup>`; };
+const show = t => hidden ? '•'.repeat([...t].length) : esc(t).replace(/ /g, '␣');
+const f = b => b.toFixed(1);
+
+function match(p) {
+  if (p.word) {
+    const ranked = !['names', 'diceware'].includes(p.list);
+    return (ranked ? `#${p.rank.toLocaleString('en')} in ` : 'In ') + LIST[p.list] + (hidden || p.word === p.token ? '' : `, as “${esc(p.word)}”`);
+  }
+  return {ending: 'Often added last', year: 'Recent year', date: 'Calendar date', number: '10 options each', sequence: 'Counts in order', keyboard: 'Neighbouring keys',
+    repeat: `Same block ${p.count} times`, separator: p.bits ? 'Between two parts' : 'Same one again', random: `Pool of ${Engine.pool(p.token)} characters`}[p.type];
+}
+function sum(p) {
+  if (p.word) return [`${f(p.base)} list position`, p.caps && `${f(p.caps)} capitals`, p.swaps.length && `${f(p.swaps.length)} swaps${hidden ? '' : ' (' + p.swaps.map(s => esc(s[0]) + '→' + s[1]).join(', ') + ')'}`, p.back && '1.0 reversed'].filter(Boolean).join('<br>+ ');
+  const n = [...p.token].length;
+  if (p.type === 'random' || p.type === 'number') return `${n} × ${f(p.bits / n)}`;
+  return p.bits ? `${Math.max(1, Math.round(2 ** p.bits)).toLocaleString('en')} options` : 'Already known';
+}
+function tip(i) {
+  const p = res.parts[i];
+  $('tip').innerHTML = p ? `<span class="m" style="color:var(--ink)">${show(p.token)}</span> ${NAME[p.type]}. ${match(p)}. ${f(p.bits)} bits over ${plural([...p.token].length, 'character')}.` : res.parts.length ? 'Hover, tap or tab to a segment for its details.' : '';
+}
+function report() {
+  return {bits: +f(res.bits), rating: LEVEL[Engine.level(res.bits)], candidatesTested: res.tested,
+    segments: res.parts.map(p => ({type: p.type, length: [...p.token].length, bits: +f(p.bits)})), combiningBits: +f(res.join),
+    timeToCrack: Object.fromEntries(RATES.map(([n,, r]) => [n, time(res.bits, r)]))};
+}
+function draw() {
+  closeTip(); const pw = $('pw').value, t0 = performance.now(); res = Engine.analyze(pw); const ms = performance.now() - t0;
+  const on = !!pw, ps = res.parts, b = res.bits, lv = Engine.level(b), old = Engine.checklist(pw), t = time(b, RATES[rate][2]);
+  $('stat').textContent = `${Engine.size().toLocaleString('en')} words loaded` + (on ? `, ${res.tested.toLocaleString('en')} candidates tested in ${ms < 1 ? 'under 1' : Math.round(ms)} ms` : '');
+  $('time').textContent = on ? t : 'No input';
+  $('sum').innerHTML = [['Rating' + info('rating'), on ? `<span class="${lv < 2 ? 'bad' : ''}">${LEVEL[lv]}</span>` : '–'], ['Effective entropy' + info('entropy'), on ? f(b) + ' bits' : '–'], ['Guesses needed' + info('guesses'), on ? sci(b) : '–'], ['Attack model', RATES[rate][0]]].map(([a, v]) => `<dt>${a}</dt><dd>${v}</dd>`).join('');
+  $('cols').innerHTML = on ? ps.map((p, i) => { const c = [...p.token], h = Math.min(100, p.bits / c.length / MAX * 100);
+    return `<div class="seg" tabindex="0" data-i="${i}" style="--n:${c.length};--h:${h}%" aria-label="${NAME[p.type]}, ${f(p.bits)} bits"><div class="bs">${'<i></i>'.repeat(c.length)}</div><div class="cs">${c.map(x => `<span>${show(x)}</span>`).join('')}</div><div class="lb"><span>${NAME[p.type].replace(' password', '').replace('Dictionary word', 'Word').replace('Keyboard path', 'Key path').replace('Common ending', 'Ending')}</span><span class="m">${f(p.bits)} bits</span></div></div>`; }).join('') : '<div style="height:300px"></div>';
+  tip(-1);
+  $('rows').innerHTML = ps.map(p => `<tr><td>${show(p.token)}</td><td class="t">${NAME[p.type]}${info(p.type)}<small>${match(p)}</small></td><td>${sum(p)}</td><td>${f(p.bits)}</td></tr>`).join('');
+  $('total').innerHTML = on ? (res.join > .05 ? `<tr><td class="t">Structure${info('structure')}</td><td class="t">Finding the right combination of parts</td><td></td><td>${f(res.join)}</td></tr>` : '') + `<tr><td class="t">Total</td><td></td><td></td><td>${f(b)}</td></tr>` : '<tr><td class="t">Enter a password to see its cost.</td></tr>';
+  const x = g => Math.min(100, Math.max(0, Math.log10(g) / 24 * 100));
+  $('at').innerHTML = RATES.map(([n, d, r], i) => `<div class="row"><span><button class="sel" id="r${i}" aria-pressed="${i === rate}">${n}</button>${info("a" + i)}</span><span class="m">${on ? time(b, r) : '–'}</span><span class="tr" style="--w:${x(r * YEAR)}%;--p:${x(2 ** b)}%"><i></i>${on ? '<u></u>' : ''}</span><small>${d}</small></div>`).join('');
+  $('alts').innerHTML = res.others.slice(0, 4).map(o => `<li><span class="m">${o.parts.map(p => show(p.token)).join('<s>|</s>')}</span><span class="m">${f(o.bits)} bits</span></li>`).join('') || `<li class="dim">${on ? 'No other split was worth comparing.' : 'Nothing to compare yet.'}</li>`;
+  $('rules').innerHTML = RULES.map((n, i) => `<li><span>${n}</span><span class="dim">${!on ? '–' : old.rules[i] ? '✓ Pass' : '✕ Fail'}</span></li>`).join('');
+  $('gap').textContent = on ? `The checklist rates it “${old.verdict.toLowerCase()}” at ${f(old.entropy)} bits. Pattern analysis finds ${f(b)}.` : '';
+  if (!on) $('fix').textContent = 'Start with four or more unrelated words, picked at random.';
+  else if (b >= 57) $('fix').textContent = 'No change needed. Use it for one account only, since a reused password falls with the weakest site.';
+  else { let v = b, k = Math.max(1, ps.filter(p => p.type !== 'separator').length), n = 0;
+    while (v < 57) { n++; k++; v += Math.log2(7776) + 1 + Math.log2(k); }
+    $('fix').textContent = `Add ${['', 'one', 'two', 'three', 'four'][n] || n} unrelated word${n > 1 ? 's' : ''}, picked at random. That raises it from ${f(b)} to about ${f(v)} bits, or roughly ${time(v, 1e10).toLowerCase()} against a fast hash.`; }
+  $('copy').disabled = !on; $('copied').textContent = 'The password is left out.';
+  clearTimeout(live); live = setTimeout(() => $('live').textContent = on ? `${LEVEL[lv]}, ${f(b)} bits. Cracked in ${t}.` : '', 700);
+}
+const pop = $('pop'); let tipFor = null;
+function closeTip() { pop.classList.remove('on'); tipFor?.removeAttribute('aria-expanded'); tipFor?.removeAttribute('aria-describedby'); tipFor = null; }
+function openTip(el) {
+  if (el === tipFor) return; closeTip(); tipFor = el;
+  const [h, t] = TIPS[el.dataset.k]; pop.innerHTML = `<b>${h}</b>${t}`; place();
+  pop.classList.add('on'); el.setAttribute('aria-expanded', 'true'); el.setAttribute('aria-describedby', 'pop');
+}
+function place() {
+  if (!tipFor) return;
+  const a = tipFor.getBoundingClientRect(), w = pop.offsetWidth, hgt = pop.offsetHeight;
+  pop.style.left = Math.max(12, Math.min(document.documentElement.clientWidth - w - 12, a.left + a.width / 2 - w / 2)) + 'px';
+  pop.style.top = (a.top - hgt - 10 > 8 ? a.top - hgt - 10 : a.bottom + 10) + 'px';
+}
+document.querySelectorAll('.i').forEach(e => e.setAttribute('aria-label', 'About ' + TIPS[e.dataset.k][0].toLowerCase()));
+for (const ev of ['pointerover', 'focusin', 'click']) document.addEventListener(ev, e => { const i = e.target.closest?.('.i'); i ? openTip(i) : closeTip(); });
+addEventListener('keydown', e => e.key === 'Escape' && closeTip());
+addEventListener('scroll', place, {passive: true});
+$('grid').innerHTML = [0, 2, 4, 6, 8].map(v => `<i data-v="${v}" style="bottom:${v / MAX * 100}%"></i>`).join('') + `<i class="ref" style="bottom:${6.57 / MAX * 100}%"></i>`;
+$('try').insertAdjacentHTML('beforeend', TRY.map((t, i) => `<button id="ex${i}">${esc(t)}</button>`).join(''));
+$('try').onclick = e => { const b = e.target.closest('button'); if (b) { $('pw').value = b.textContent; draw(); } };
+$('at').onclick = e => { const b = e.target.closest('.sel'); if (b) { rate = +b.id.slice(1); draw(); $(b.id).focus(); } };
+for (const ev of ['pointerover', 'focusin', 'click']) $('cols').addEventListener(ev, e => { const s = e.target.closest('.seg'); if (s) tip(+s.dataset.i); });
+$('cols').addEventListener('pointerleave', () => tip(-1));
+$('hide').onclick = () => { hidden = !hidden; $('pw').classList.toggle('mask', hidden); $('hide').textContent = hidden ? 'Show' : 'Hide'; $('hide').setAttribute('aria-pressed', hidden); draw(); };
+$('clear').onclick = () => { $('pw').value = ''; draw(); $('pw').focus(); };
+$('copy').onclick = () => navigator.clipboard.writeText(JSON.stringify(report(), null, 2)).then(() => $('copied').textContent = 'Copied, without the password.', () => $('copied').textContent = 'Your browser blocked the copy.');
+$('pw').oninput = draw; $('pw').onfocus = () => TRY.includes($('pw').value) && $('pw').select();
+Engine.load(WORDS); draw();
+$('then').tBodies[0].innerHTML = ['Password1234!', 'P@ssw0rd', 'Summer2024!', 'correct horse battery staple'].map(p =>
+  `<tr><td>${esc(p)}</td><td class="t dim">${Engine.checklist(p).verdict}</td><td class="t">${LEVEL[Engine.level(Engine.analyze(p).bits)]}</td></tr>`).join('');
+}
+</script></body></html>
