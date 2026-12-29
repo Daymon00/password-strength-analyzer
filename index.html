@@ -10,7 +10,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:15px/1.5 Geist,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
 .w{max-width:1320px;margin:auto;padding:0 max(16px,2.5vw)}
-.back{display:inline-block;padding:12px 0 0;color:var(--dim);font-size:14px;text-underline-offset:4px}.back:hover{color:var(--ink)}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 20px}.back{display:inline-block;padding:12px 0 0;color:var(--dim);font-size:14px;text-underline-offset:4px}.back:hover{color:var(--ink)}
 .bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;align-items:center;padding-block:14px}
 h1{font-size:17px;font-weight:600;margin:0}h2{font-size:16px;font-weight:600;margin:0 0 4px}
 p{margin:0;max-width:68ch}.dim,small{color:var(--dim)}small{font-size:13px}
@@ -24,7 +24,7 @@ button:hover{border-color:#4a5361}:focus-visible{outline:2px solid var(--blue);o
 .try{display:flex;flex-wrap:wrap;gap:0 20px;align-items:center;padding:6px 0 14px}
 .try button{border:0;background:none;padding:0;min-height:36px;font:13px var(--mono);color:var(--dim)}.try button:hover{color:var(--ink)}
 .g{display:grid;border-top:1px solid var(--line)}.g>section{padding:22px 0}
-.a{grid-template-columns:minmax(0,4fr) minmax(0,8fr)}.b{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}.c{grid-template-columns:repeat(2,minmax(0,1fr))}
+.a{grid-template-columns:minmax(0,4fr) minmax(0,8fr)}.b{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}.c{grid-template-columns:repeat(2,minmax(0,1fr))}.d{grid-template-columns:repeat(3,minmax(0,1fr))}
 .g>section+section{border-left:1px solid var(--line);padding-left:26px}.g>section:not(:last-child){padding-right:26px}
 #time{font-size:clamp(34px,3.7vw,52px);font-weight:600;line-height:1.05;letter-spacing:-.03em;margin:4px 0 18px}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);margin:0}dt,dd{margin:0;padding:7px 0;border-top:1px solid var(--line)}dt{color:var(--dim)}dd{text-align:right;font-family:var(--mono)}
@@ -57,18 +57,19 @@ th:last-child,td:last-child{text-align:right;padding-right:0;white-space:nowrap}
 .tr i{position:absolute;left:0;top:5px;height:8px;width:var(--w);background:#3f6fb8;border-radius:0 4px 4px 0}.tr u{position:absolute;left:var(--p);top:0;height:18px;width:2px;margin-left:-1px;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--dim);margin-top:8px}.key i{display:inline-block;width:18px;height:8px;background:#3f6fb8;border-radius:0 4px 4px 0;margin-right:7px}.key u{display:inline-block;width:2px;height:14px;background:var(--ink);margin-right:7px;vertical-align:-2px}
 .ax{display:flex;justify-content:space-between;font:13px var(--mono);color:var(--dim);border-top:1px solid var(--line);padding-top:6px}.ax sup{font-size:10px;line-height:0}
-ul{list-style:none;margin:12px 0 0;padding:0}#alts li,#rules li{display:flex;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding:9px 0;font-size:14px}
+ul{list-style:none;margin:12px 0 0;padding:0}#alts li,#rules li,#tools li{display:flex;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding:9px 0;font-size:14px}
 #alts .m:first-child{overflow-wrap:anywhere}#alts s{text-decoration:none;color:#667080;padding:0 5px}#alts .m:last-child{white-space:nowrap;flex:none;color:var(--dim)}
 .big{font-size:16px;margin:4px 0 14px}
 .story p{font-size:18px;line-height:1.55;margin-top:14px;max-width:60ch}.story p .m{font-size:.92em}.story h2{font-size:26px;letter-spacing:-.02em;line-height:1.15}#then{margin-top:22px}figure{margin:6px 0 0}img{display:block;max-width:100%;height:auto;border-radius:6px}figcaption{color:var(--dim);font-size:14px;margin-top:10px}
+#tools{margin-top:4px}#tools span:first-child{color:var(--dim)}#tools span:last-child{text-align:right}#tools a{color:inherit;text-underline-offset:4px}
 .foot p{color:var(--dim);font-size:14px}
-@media(max-width:900px){.a,.b,.c{grid-template-columns:minmax(0,1fr)}.g>section+section{border-left:0;border-top:1px solid var(--line);padding-left:0}.g>section:not(:last-child){padding-right:0}}
+@media(max-width:900px){.a,.b,.c,.d{grid-template-columns:minmax(0,1fr)}.g>section+section{border-left:0;border-top:1px solid var(--line);padding-left:0}.g>section:not(:last-child){padding-right:0}}
 @media(max-width:560px){.field{flex-wrap:wrap}.field input{flex:1 0 100%;font-size:19px}.field button{flex:1;min-height:44px}
 table,tbody,tfoot{display:block}thead{display:none}tr{display:grid;grid-template-columns:minmax(0,1fr) auto;border-top:1px solid var(--line);padding:8px 0}td{border:0;padding:2px 0}td:last-child{grid-area:1/2}td:nth-child(n+2):nth-child(-n+3){grid-column:1/-1}}
 @media(max-width:560px){#then,#then tbody,#then thead{display:block}#then thead{display:block}#then tr{display:grid;grid-template-columns:minmax(0,1fr) 84px 92px;gap:0 10px;align-items:center}#then td,#then th{grid-area:auto;grid-column:auto;padding:4px 0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><div class="w">
-<a class="back" href="https://www.daymon-wu.com/">← Back to portfolio</a>
+<div class="top"><a class="back" href="https://www.daymon-wu.com/">← Back to portfolio</a><a class="back" href="https://github.com/Daymon00/password-strength-analyzer" target="_blank" rel="noopener">View code on GitHub</a></div>
 <header class="bar"><h1>Password strength analyzer</h1><small class="m" id="stat">Loading word lists</small></header>
 <main>
 <p class="lede">Your password may not be as strong as you think. Type one to see how it would be cracked.</p>
@@ -97,8 +98,9 @@ table,tbody,tfoot{display:block}thead{display:none}tr{display:grid;grid-template
 <p>So I dropped the points system and rebuilt it around a different question: how would someone actually break this password?</p>
 <table id="then"><thead><tr><th>Password</th><th>First version</th><th>This version</th></tr></thead><tbody></tbody></table></section>
 <section><figure><img src="original-app.png" width="620" height="424" alt="The original Python desktop app, rating Password1234! as Very Strong"><figcaption>The original app, rating <span class="m">Password1234!</span></figcaption></figure></section></div></main>
-<footer class="g b foot"><section><h2>Method</h2><p>Every substring is tested against ranked word lists, dates, sequences, keyboard paths and repeats. Dynamic programming then finds the lowest-cost way to build the whole password. Attack speeds are round assumptions, so read times as orders of magnitude.</p></section>
-<section><h2>Privacy and limits</h2><p>Analysis runs in this page. The password isn't sent, saved or logged. Breach databases aren't checked, and the word lists are mostly English, so passwords in other languages can score too high.</p></section></footer>
+<footer class="g d foot"><section><h2>Method</h2><p>Every substring is tested against ranked word lists, dates, sequences, keyboard paths and repeats. Dynamic programming then finds the lowest-cost way to build the whole password. Attack speeds are round assumptions, so read times as orders of magnitude.</p></section>
+<section><h2>Privacy and limits</h2><p>Analysis runs in this page. The password isn't sent, saved or logged. Breach databases aren't checked, and the word lists are mostly English, so passwords in other languages can score too high.</p></section>
+<section><h2>Built with</h2><ul id="tools"><li><span>Page and scoring engine</span><span>HTML, CSS, JavaScript</span></li><li><span>First version</span><span>Python, tkinter</span></li><li><span>Word lists</span><span><a href="https://github.com/zxcvbn-ts/zxcvbn" target="_blank" rel="noopener">zxcvbn-ts</a></span></li><li><span>Tests</span><span>Node.js</span></li><li><span>Hosting</span><span>Cloudflare Pages</span></li></ul></section></footer>
 <div id="pop" role="tooltip"></div>
 <div id="live" aria-live="polite" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></div>
 </div>

@@ -46,6 +46,13 @@ Run the tests with [Node.js](https://nodejs.org/) 20 or newer:
 node --test
 ```
 
+## Built with
+
+- HTML, CSS and JavaScript, with no framework or build step
+- Python and tkinter for the first version
+- Node.js for the tests
+- Cloudflare Pages for hosting
+
 ## Files
 
 | File | What it is |
